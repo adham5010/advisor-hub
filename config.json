@@ -1,0 +1,13 @@
+{
+  "owner": "adham5010",
+  "dashboard_url": "https://adham5010.github.io/advisor-hub/",
+  "history_rows": 180,
+  "stale_after_hours": 80,
+  "sources": [
+    {"key": "gold",  "label": "Gold",  "flag": "🥇", "repo": "gold-advisor",
+     "journal": {"GOLD": "data/journal.csv"}},
+    {"key": "usa",   "label": "USA",   "flag": "🇺🇸", "repo": "etf-advisor-usa"},
+    {"key": "uae",   "label": "UAE",   "flag": "🇦🇪", "repo": "etf-advisor-uae"},
+    {"key": "egypt", "label": "Egypt", "flag": "🇪🇬", "repo": "etf-advisor-egypt"}
+  ]
+}
