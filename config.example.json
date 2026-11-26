@@ -1,0 +1,65 @@
+{
+  "app": {
+    "port": 8000,
+    "pin": "",
+    "currency": "USD",
+    "capital": 10000,
+    "public_link": false,
+    "public_url": ""
+  },
+  "schedule": {
+    "daily_run": "06:15",
+    "check_every_hour_at_minute": 5,
+    "check_days": "mon-sun",
+    "timezone": "Asia/Dubai"
+  },
+  "cash": {
+    "source": "fred",
+    "series": "DTB3"
+  },
+  "cash_label": "US 3-month T-bill",
+  "history_start": "2004-01-01",
+  "oos_start": "2016-01-01",
+  "weights": {
+    "tsmom": 0.35,
+    "ma_trend": 0.25,
+    "breakout": 0.2,
+    "macro": 0.0,
+    "pullback": 0.0
+  },
+  "target_vol": 0.12,
+  "max_exposure": 1.0,
+  "long_only": true,
+  "min_score": 0.25,
+  "rebalance_band": 0.15,
+  "cost_bps": 10,
+  "portfolio": {
+    "top_n": 7,
+    "max_per_category": 3,
+    "max_weight": 0.2,
+    "target_vol": 0.12,
+    "min_dollar_volume": 2000000,
+    "scale_by_count": true,
+    "cost_bps": 10,
+    "rebalance": "weekly",
+    "buffer_rank": 14
+  },
+  "trust": {
+    "min_days": 60,
+    "trusted_days": 120,
+    "max_drawdown": -0.1,
+    "sharpe_tolerance": 0.25,
+    "max_mismatches": 2
+  },
+  "telegram": {
+    "enabled": false
+  },
+  "plan": {
+    "monthly": 500,
+    "currency": "AED",
+    "usd_rate": 3.6725,
+    "min_trade_usd": 50,
+    "reminder_day": 1,
+    "reminder_time": "09:00"
+  }
+}

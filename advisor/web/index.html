@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Advisor</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Advisor">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2a2f3a; --text:#e8eaef; --muted:#9098a8; --faint:#5d6575;
+          --green:#2fbf71; --blue:#4c8dff; --orange:#f0a030; --red:#ef5350; --grey:#7a8294; --gold:#e0b44c; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f3f4f7; --card:#fff; --card2:#f6f7fa; --line:#e3e6ec; --text:#161a22; --muted:#5d6575; --faint:#9aa1af; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:680px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 0 14px; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.3px; } h2 { font-size:17px; margin:18px 2px 8px; }
+  .sub { color:var(--muted); font-size:12.5px; }
+  button, input, select { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  button { cursor:pointer; } button:active { transform:scale(.97); } button.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:10px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .big { font-size:28px; font-weight:700; letter-spacing:-.5px; }
+  .kv { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  .kv div { background:var(--card2); border-radius:10px; padding:7px 9px; } .kv span { display:block; color:var(--muted); font-size:11px; } .kv b { font-size:13.5px; }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .bar { height:8px; border-radius:99px; background:var(--card2); border:1px solid var(--line); position:relative; overflow:hidden; }
+  .bar i { position:absolute; top:0; bottom:0; left:0; border-radius:99px; background:var(--green); }
+  .bar.gold i { background:var(--gold); }
+  .list .item { display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:11px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .list .item:last-child { border-bottom:0; }
+  .item .nm { font-weight:650; } .item .nm small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .item .rt { text-align:right; } .item .rt small { display:block; color:var(--muted); font-size:12px; }
+  .badge { font-weight:700; font-size:11.5px; letter-spacing:.3px; padding:4px 8px; border-radius:999px; color:#fff; white-space:nowrap; display:inline-block; }
+  .b-ENTER,.b-ADD,.b-BUY { background:var(--green); } .b-HOLD { background:var(--blue); } .b-REDUCE,.b-TRIM { background:var(--orange); }
+  .b-EXIT,.b-SELL { background:var(--red); } .b-STAY { background:var(--grey); } .b-PICK { background:var(--gold); color:#1a1a1a; }
+  .act-head { font-size:19px; font-weight:800; margin-bottom:4px; }
+  .act-head.urgent { color:var(--red); }
+  .act .item { grid-template-columns:auto 1fr auto; align-items:start; }
+  .act .badge { min-width:78px; text-align:center; font-size:12.5px; padding:6px 8px; }
+  .mini { font-size:12px; padding:5px 10px; border-radius:999px; margin-top:6px; }
+  .mini.ok { background:var(--green); color:#fff; border-color:var(--green); }
+  .mini.bad { background:var(--red); color:#fff; border-color:var(--red); }
+  .tform { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .tform label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .tform .full { grid-column:1/-1; }
+  .mood { font-size:12px; font-weight:600; margin-left:4px; white-space:nowrap; }
+  .news a { color:inherit; text-decoration:none; } .news .it { padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .news .meta { font-size:11.5px; color:var(--faint); margin-top:2px; }
+  .why { font-size:12.5px; color:var(--faint); margin-top:2px; }
+  .banner { border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:13.5px; background:color-mix(in srgb,var(--orange) 14%,var(--card)); border:1px solid color-mix(in srgb,var(--orange) 40%,var(--line)); }
+  .note { color:var(--muted); font-size:12.5px; margin:6px 2px; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin:0 0 6px; scrollbar-width:none; }
+  .chip { flex:0 0 auto; padding:6px 11px; border-radius:999px; border:1px solid var(--line); background:var(--card); font-size:13px; cursor:pointer; }
+  .chip.on { background:var(--text); color:var(--bg); border-color:var(--text); }
+  nav { position:fixed; left:0; right:0; bottom:0; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+        border-top:1px solid var(--line); display:flex; justify-content:center; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); z-index:5; }
+  nav button { flex:1; max-width:130px; background:none; border:0; color:var(--muted); font-size:11.5px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button b { font-size:19px; font-weight:400; } nav button.on { color:var(--text); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); } th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; justify-content:center; z-index:10; }
+  .sheet.on { display:flex; }
+  .sheet .panel { background:var(--bg); width:100%; max-width:680px; max-height:88vh; overflow:auto; border-radius:18px 18px 0 0; padding:16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  svg.chart { width:100%; height:150px; display:block; }
+  .log { font:11.5px/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; color:var(--muted); max-height:220px; overflow:auto; background:var(--card2); border-radius:10px; padding:8px; }
+  .hidden { display:none !important; }
+  form input, form select, form button { min-width:0; width:100%; }
+  .comp { display:grid; grid-template-columns:1fr 80px 44px; gap:6px 8px; align-items:center; font-size:12.5px; margin:10px 0; }
+  .sbar { height:6px; border-radius:99px; background:var(--card2); position:relative; } .sbar i { position:absolute; top:0; bottom:0; border-radius:99px; }
+  .sbar::after { content:""; position:absolute; left:50%; top:-2px; bottom:-2px; width:1px; background:var(--faint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="title">Advisor</h1><div class="sub" id="updated">Loading…</div></div>
+    <button id="refresh">↻</button>
+  </header>
+  <div id="login" class="card hidden">
+    <b>Enter PIN</b>
+    <form id="pinform" style="display:flex;gap:8px;margin-top:10px"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="flex:1"><button class="primary">Open</button></form>
+    <div class="note" id="pinerr"></div>
+  </div>
+  <div id="view"></div>
+</div>
+<nav id="nav">
+  <button data-tab="portfolio" class="on"><b>◎</b>Advice</button>
+  <button data-tab="mine"><b>💼</b>My shares</button>
+  <button data-tab="ranking"><b>≡</b>Ranking</button>
+  <button data-tab="watch"><b>◷</b>Watch</button>
+  <button data-tab="reliable"><b>✓</b>Proof</button>
+  <button data-tab="settings"><b>⚙</b>Settings</button>
+</nav>
+<div class="sheet" id="sheet"><div class="panel" id="sheetbody"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = (x, d = 1) => x == null || isNaN(x) ? "–" : (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const pct0 = x => x == null ? "–" : Math.round(x * 100) + "%";
+const num = (x, d = 2) => x == null ? "–" : Number(x).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const money = (x, c = "USD") => x == null ? "–" : (x < 0 ? "−" : "") + c + " " + Math.abs(x).toLocaleString(undefined, {maximumFractionDigits: 0});
+const cls = x => x == null ? "" : x > 0 ? "pos" : x < 0 ? "neg" : "";
+const kind = a => (a || "STAY").split(" ")[0];
+// plain-language verdicts and their badge colours
+const PLAIN = {"ENTER LONG": "BUY", "ADD": "BUY MORE", "HOLD": "HOLD", "REDUCE": "SELL PART", "EXIT (sell everything)": "SELL ALL", "STAY OUT": "AVOID"};
+const plain = a => PLAIN[a] || a || "–";
+const VC = {"NEXT": "STAY", "BUY": "BUY", "BUY MORE": "BUY", "SELL ALL": "SELL", "SELL PART": "REDUCE", "HOLD": "HOLD", "WAIT": "STAY", "AVOID": "EXIT", "IN TOP 10": "PICK"};
+const vbadge = v => `<span class="badge b-${VC[v] || kind(v)}">${esc(v)}</span>`;
+const MOOD = {good: "😀", bad: "😟", mixed: "😐"};
+function mood(id) {
+  const p = S.news && S.news.by_id && S.news.by_id[id];
+  return p ? `<span class="mood" title="news tone, last 48h">${MOOD[p.mood]} ${p.n}</span>` : "";
+}
+function tone(sc) { return sc > 0.15 ? "🟢" : sc < -0.15 ? "🔴" : "⚪"; }
+function newsList(list) {
+  return `<div class="news">` + list.map(h => `<div class="it"><a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">${tone(h.score)} ${esc(h.title)}</a>
+    <div class="meta">${esc(h.source || "")} · ${ago(h.published)}</div></div>`).join("") + `</div>`;
+}
+function rankVerdict(r) {
+  if (!r) return null;
+  if (r.selected) return ["IN TOP 10", "Held by the advisor - buy it if you don't own it yet, keep it if you do"];
+  if (r.eligible) return ["WAIT", `Healthy trend but ranked #${r.rank} - not strong enough for the Top 10 yet`];
+  return ["AVOID", "Don't buy" + (r.why_not ? " - " + r.why_not : "") + ". Sell it if you own it outside this plan"];
+}
+const LABEL = {tsmom: "Momentum", ma_trend: "Trend 50/200", breakout: "Breakout", macro: "Macro", pullback: "Dip-buy (exp.)"};
+let S = null, TAB = location.hash.replace("#", "") || "portfolio", CAT = "All";
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({cache: "no-store", credentials: "same-origin"}, opts || {}));
+  if (r.status === 401) { $("#login").classList.remove("hidden"); throw new Error("pin"); }
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
+  return r.json();
+}
+function ago(iso) { if (!iso) return "never"; const h = (Date.now() - new Date(iso)) / 36e5;
+  return h < 1 ? Math.max(1, Math.round(h * 60)) + " min ago" : h < 48 ? Math.round(h) + " h ago" : Math.round(h / 24) + " days ago"; }
+
+function lineChart(points, opts = {}) {
+  if (!points || points.length < 2) return '<div class="note">Not enough history yet.</div>';
+  const W = 600, H = 150, P = 6, series = opts.series || [points.map(p => p[1])];
+  const all = series.flat().filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all);
+  const x = i => P + i * (W - 2 * P) / (points.length - 1), y = v => H - P - (hi === lo ? .5 : (v - lo) / (hi - lo)) * (H - 2 * P);
+  const colors = opts.colors || ["var(--text)", "var(--faint)"];
+  const paths = series.map((s, k) => `<path d="${s.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="${colors[k]}" stroke-width="${k ? 1.5 : 2}" vector-effect="non-scaling-stroke"/>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${paths}</svg>
+    <div class="row note"><span>${esc(points[0][0])}</span><span>${esc(points[points.length - 1][0])}</span></div>`;
+}
+
+// ---------------------------------------------------------------- views
+function vPortfolio() {
+  const pf = S.portfolio, pp = pf.paper || {}, c = S.currency;
+  const alerts = (S.live && S.live.alerts) || [];
+  let h = "";
+  const M = S.model_actions;
+  if (M) {
+    const urgent = M.items.some(x => x.urgent);
+    h += `<div class="card act"><div class="sub">Advisor's advice · model portfolio of ${money(M.equity, c)}</div><div class="act-head ${urgent ? "urgent" : ""}">👉 ${esc(M.headline)}</div><div class="list">` +
+      M.items.map(x => `<div class="item" onclick="openInst('${esc(x.id)}')">${vbadge(x.action)}
+        <div class="nm">${esc(x.id)}${mood(x.id)} <small>${esc(x.name)} · ${money(x.amount, c)}${x.shares ? " ≈ " + num(x.shares, 2) + " units" : ""}${x.price ? " @ " + num(x.price) : ""}</small><div class="why">${esc(x.why)}</div></div>
+        <div class="rt"><b>${pct0(x.weight)}</b></div></div>`).join("") +
+      (M.cash_weight > 0.005 ? `<div class="item" style="cursor:default">${vbadge("HOLD")}<div class="nm">Cash<div class="why">Not enough strong trends to fill every place - the rest stays in cash</div></div><div class="rt"><b>${pct0(M.cash_weight)}</b><small>${money(M.cash_amount, c)}</small></div></div>` : "") +
+      `</div><div class="note" style="margin-top:8px">${M.rebalanced ? "New list from the " + esc(M.last_rebalance) + " close." : "Last list: " + esc(M.last_rebalance) + "."} Next review: ${esc(M.next_review)}.<br>This is the advisor's plan in percentages - your own money and holdings are on the <b>My shares</b> page.</div></div>`;
+  }
+  if (M && M.fresh) {
+    const F = M.fresh, same = !F.add.length && !F.drop.length;
+    h += `<div class="card"><div class="sub">Fresh list · rebuilt from the ${esc(F.as_of)} close (updates every morning)</div>
+      <div style="font-weight:700;margin:4px 0 6px">${same ? "✅ Same " + F.count + " as the official list - nothing would change today" : "⚠️ If the list were rebuilt today it would change:"}</div>
+      ${F.add.map(x => `<div class="row" style="padding:4px 0"><span>${vbadge("BUY")} <b>${esc(x.id)}</b> <small>${esc(x.name)} · ranked #${x.rank}</small></span></div>`).join("")}
+      ${F.drop.map(x => `<div class="row" style="padding:4px 0"><span>${vbadge("SELL ALL")} <b>${esc(x.id)}</b> <small>${esc(x.why)}</small></span></div>`).join("")}
+      <div class="note" style="margin-top:6px">The official list above only changes at the weekly review, so it doesn't react to one day's noise. Use this to see what's building up before Friday.</div></div>`;
+  }
+  const MK = S.news && S.news.by_id && S.news.by_id._MARKET;
+  if (MK) {
+    h += `<div class="card"><div class="sub">📰 Market news · tone ${MOOD[MK.mood]} · updated ${ago(S.news.updated_utc)}</div>${newsList(MK.headlines.slice(0, 6))}
+      <div class="note" style="margin-top:6px">News is shown for information and logged every day so we can test whether it predicts returns. It does not change the advice yet. Tap any pick to see its own headlines.</div></div>`;
+  }
+  h += alerts.length ? `<div class="banner"><b>🚨 Alerts</b><br>${alerts.map(esc).join("<br>")}</div>` : "";
+  h += `<div class="card">
+    <div class="row"><div><div class="sub">Paper portfolio</div><div class="big">${money(pp.equity ?? S.capital, c)}</div></div>
+      <div style="text-align:right"><div class="${cls(pp.revenue_pct)}" style="font-weight:700">${pct(pp.revenue_pct)}</div><div class="sub">S&amp;P 500 ${pct(pp.spy_pct)}</div></div></div>
+    <div class="kv">
+      <div><span>Invested</span><b>${pct0(pf.invested)}</b></div>
+      <div><span>Worst fall</span><b class="${cls(pp.max_fall_pct)}">${pct(pp.max_fall_pct)}</b></div>
+      <div><span>Today (live${S.live && S.live.checked_utc ? " · " + new Date(S.live.checked_utc).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : ""})</span><b class="${cls(S.live && S.live.pnl_today)}">${S.live ? money(S.live.pnl_today, c) : "–"}</b></div>
+    </div>
+    <div class="note" style="margin-top:10px">Trust: <b>${esc(pp.status || "PAPER ONLY")}</b> · day ${pp.days || 0} of 60</div>
+    <div class="bar gold"><i style="width:${Math.min(100, (pp.days || 0) / 60 * 100)}%"></i></div>
+    ${pp.curve && pp.curve.length > 2 ? lineChart(pp.curve) : ""}
+  </div>`;
+  h += `<div class="note">Rebalances every Friday close (applied at the next run). Holds the 7 strongest eligible instruments, max 3 per category, max 20% each, sized to ~12% yearly volatility. Paper trading only.</div>`;
+  return h;
+}
+
+function vMyActions() {
+  const c = S.currency;
+  let h = "";
+  const A = S.actions;
+  if (A) {
+    const urgent = A.items.some(x => x.urgent);
+    h += `<div class="card act"><div class="sub">What to do with your money · ${A.monthly ? esc(A.monthly + " " + A.plan_currency + "/month plan") : ""}${A.pot_usd ? " · pot " + money(A.pot_usd * A.usd_rate, A.plan_currency) : ""}</div><div class="act-head ${urgent ? "urgent" : ""}">👉 ${esc(A.headline)}</div><div class="list">` +
+      A.items.map(x => `<div class="item" onclick="openInst('${esc(x.id)}')">${vbadge(x.action)}
+        <div class="nm">${esc(x.id)}${mood(x.id)} <small>${esc(x.name)}</small><div class="why">${esc(x.why)}</div></div>
+        <div class="rt"><b>${x.amount_plan != null ? money(x.amount_plan, A.plan_currency || c) : ""}</b><small>${x.amount != null && A.plan_currency !== "USD" ? "≈ USD " + num(x.amount, 0) + " · " : ""}${x.shares ? num(x.shares, 3) + " units" : ""}${x.price && x.action !== "NEXT" ? " @ " + num(x.price) : ""}</small>
+          ${x.owned ? `<small>you own ${num(x.owned, 2)}</small>` : ""}
+          ${x.action.startsWith("BUY") ? `<button class="mini ok" onclick="event.stopPropagation();tradeForm('${esc(x.id)}','BUY',${x.shares || 0},${x.price || 0})">✓ I bought</button>` : ""}
+          ${x.action.startsWith("SELL") ? `<button class="mini bad" onclick="event.stopPropagation();tradeForm('${esc(x.id)}','SELL',${x.shares || 0},${x.price || 0})">✓ I sold</button>` : ""}</div></div>`).join("") +
+      (A.cash_left_usd >= 1 ? `<div class="item" style="cursor:default">${vbadge("HOLD")}<div class="nm">Cash<div class="why">Waiting for more money, or kept as the safety cushion the plan wants</div></div><div class="rt"><b>${money(A.cash_left_usd * A.usd_rate, A.plan_currency)}</b></div></div>` : "") +
+      `</div><div class="note" style="margin-top:8px">Next review: ${esc(A.next_review)}. The hourly check will tell you to SELL straight away if a holding breaks its safety stop.<br>${esc(A.note)}</div></div>`;
+  }
+  return h;
+}
+
+function vMine() {
+  const M = S.mine || {positions: [], totals: {}, trades: []}, c = S.currency, A = S.actions || {items: []};
+  const adv = id => A.items.find(x => x.id === id);
+  let h = "";
+  const R = A.usd_rate || 1, PC = A.plan_currency || "USD", added = (M.deposits || {})[PC] || 0;
+  h += vMyActions();
+  h += `<div class="card"><div class="row"><div><div class="sub">Monthly plan${A.monthly ? " · " + esc(A.monthly + " " + PC) + " a month" : ""}</div><div class="big">${money((A.pot_usd || 0) * R, PC)}</div><div class="sub">total value (investments + cash)</div></div>
+      <button class="primary" onclick="cashForm()">+ I added money</button></div>
+    <div class="kv"><div><span>Added so far</span><b>${money(added, PC)}</b></div><div><span>Cash not invested</span><b>${money((M.cash_usd || 0) * R, PC)}</b></div>
+    <div><span>Growth</span><b class="${cls((A.pot_usd || 0) * R - added)}">${added ? money((A.pot_usd || 0) * R - added, PC) : "–"}</b></div></div></div>`;
+  const tots = Object.entries(M.totals || {}).filter(([k, t]) => t.cost || t.realised);
+  if (tots.length) h += tots.map(([cur, t]) => `<div class="card"><div class="row"><div><div class="sub">My portfolio (${esc(cur)})</div><div class="big">${money(t.value, cur)}</div></div>
+      <div style="text-align:right"><div class="${cls(t.unrealised)}" style="font-weight:700">${money(t.unrealised, cur)}</div><div class="sub">${pct(t.cost ? t.unrealised / t.cost : null)} open profit</div></div></div>
+      <div class="kv"><div><span>Paid</span><b>${money(t.cost, cur)}</b></div><div><span>Closed trades</span><b class="${cls(t.realised)}">${money(t.realised, cur)}</b></div>
+      <div><span>Total profit</span><b class="${cls(t.unrealised + t.realised)}">${money(t.unrealised + t.realised, cur)}</b></div></div></div>`).join("");
+  h += `<h2>What I own (${M.positions.length})</h2><div class="card list">` + (M.positions.length ? M.positions.map(p => { const a = adv(p.id);
+    return `<div class="item" onclick="openInst('${esc(p.id)}')"><div class="nm">${esc(p.id)} ${a ? vbadge(a.action) : ""}<small>${num(p.units, 2)} units @ ${num(p.avg_cost)} · since ${esc(p.since)}</small>
+        ${a && a.action !== "HOLD" ? `<div class="why">${esc(a.why)}</div>` : p.stop ? `<div class="why">Safety stop ${num(p.stop)}</div>` : ""}</div>
+      <div class="rt"><b>${money(p.value, p.currency)}</b><small class="${cls(p.pnl)}">${money(p.pnl, p.currency)} · ${pct(p.pnl_pct)}</small>
+        <button class="mini bad" onclick="event.stopPropagation();tradeForm('${esc(p.id)}','SELL',${p.units},${p.price || 0})">✓ I sold</button></div></div>`; }).join("") :
+    `<div class="note">Nothing recorded yet. After you buy something from the Top 10 list, tap <b>✓ I bought</b> next to it (or use the button below). From then on the advisor tracks it and tells you when to sell.</div>`) + "</div>";
+  h += `<button class="primary" style="width:100%;margin:4px 0 14px" onclick="tradeForm('', 'BUY', 0, 0)">+ Record a trade</button>`;
+  if (M.trades.length) h += `<h2>My trades</h2><div class="card list">` + M.trades.map(t => t.id === "CASH" ? `<div class="item" style="cursor:default"><div class="nm"><span class="badge b-${t.side === "DEPOSIT" ? "PICK" : "REDUCE"}">${t.side === "DEPOSIT" ? "ADDED" : "TOOK OUT"}</span> Money<small>${esc(t.date)}</small></div>
+      <div class="rt"><b>${money(t.units, t.currency)}</b><button class="mini" onclick="delTrade('${esc(t.tid)}')">Undo</button></div></div>` : `<div class="item" style="cursor:default"><div class="nm"><span class="badge b-${t.side === "BUY" ? "BUY" : "SELL"}">${t.side}</span> ${esc(t.id)}<small>${esc(t.date)} · ${num(t.units, 2)} units @ ${num(t.price)}${t.fee ? " · fee " + num(t.fee) : ""}</small></div>
+      <div class="rt"><b>${money(t.units * t.price, c)}</b><button class="mini" onclick="delTrade('${esc(t.tid)}')">Undo</button></div></div>`).join("") + "</div>";
+  h += `<div class="note">Your own trades are kept separately from the advisor's paper track record. Every hour the app checks live prices of what you own and sends a Telegram alert if one breaks its safety stop.</div>`;
+  return h;
+}
+
+function tradeForm(id, side, units, price) {
+  const opts = S.instruments.map(i => `<option value="${esc(i.id)}" ${i.id === id ? "selected" : ""}>${esc(i.id)} - ${esc(i.name)}</option>`).join("");
+  const u = Math.round(units * 1000) / 1000;
+  $("#sheetbody").innerHTML = `<div class="row"><h2 style="margin:0">Record a trade</h2><button onclick="closeSheet()">✕</button></div>
+    <div class="note">Enter what you actually did at your broker. The numbers are pre-filled from the advice - change them to match.</div>
+    <form id="tradeform" class="tform">
+      <label class="full">Instrument<select name="inst" ${id ? "" : "autofocus"}>${opts}</select></label>
+      <label>I…<select name="side"><option value="BUY" ${side === "BUY" ? "selected" : ""}>Bought</option><option value="SELL" ${side === "SELL" ? "selected" : ""}>Sold</option></select></label>
+      <label>Date<input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label>Units<input name="units" type="number" step="any" min="0" inputmode="decimal" value="${u || ""}" required></label>
+      <label>Price per unit (USD)<input name="price" type="number" step="any" min="0" inputmode="decimal" value="${price ? Number(price).toFixed(2) : ""}" required></label>
+      <label class="full">Broker fee (optional)<input name="fee" type="number" step="any" min="0" inputmode="decimal" value="0"></label>
+      <div class="full note" id="tradetotal"></div>
+      <button class="primary full">Save</button>
+      <div class="full note" id="trademsg"></div>
+    </form>`;
+  $("#sheet").classList.add("on");
+  const f = $("#tradeform"), upd = () => { const d = Object.fromEntries(new FormData(f)); $("#tradetotal").textContent = d.units && d.price ? "Total: " + num(d.units * d.price) : ""; };
+  f.addEventListener("input", upd); upd();
+}
+function cashForm() {
+  const A = S.actions || {}, PC = A.plan_currency || "USD";
+  $("#sheetbody").innerHTML = `<div class="row"><h2 style="margin:0">Money added to the plan</h2><button onclick="closeSheet()">✕</button></div>
+    <div class="note">Record the money you moved to your broker account for investing. The to-do list then tells you what to buy with it.</div>
+    <form id="cashform" class="tform">
+      <label>I…<select name="side"><option value="DEPOSIT">Added money</option><option value="WITHDRAW">Took money out</option></select></label>
+      <label>Date<input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="full">Amount (${esc(PC)})<input name="amount" type="number" step="any" min="0" inputmode="decimal" value="${A.monthly || ""}" required></label>
+      <button class="primary full">Save</button>
+      <div class="full note" id="cashmsg"></div>
+    </form>`;
+  $("#sheet").classList.add("on");
+}
+
+async function delTrade(tid) {
+  if (!document.getElementById("confirm-" + tid)) { toast("Tap Undo again to delete this trade"); const b = document.createElement("i"); b.id = "confirm-" + tid; b.hidden = true; document.body.appendChild(b); setTimeout(() => b.remove(), 4000); return; }
+  try { await api("/api/trades/" + encodeURIComponent(tid), {method: "DELETE"}); await load(); } catch (e) { toast("❌ " + e.message); }
+}
+
+function vRanking() {
+  const cats = ["All", "Selected", ...new Set(S.ranking.map(r => r.category))];
+  let rows = S.ranking;
+  if (CAT === "Selected") rows = rows.filter(r => r.selected); else if (CAT !== "All") rows = rows.filter(r => r.category === CAT);
+  return `<div class="chips">${cats.map(c => `<span class="chip ${c === CAT ? "on" : ""}" onclick="setCat('${esc(c)}')">${esc(c)}</span>`).join("")}</div>
+    <div class="card list">${rows.map(r => `<div class="item" onclick="openInst('${esc(r.id)}')">
+      <div class="nm">#${r.rank} ${esc(r.id)} ${vbadge(rankVerdict(r)[0])}<small>${esc(r.name)}${r.why_not ? " · " + esc(r.why_not) : ""}</small></div>
+      <div class="rt"><b class="${cls(r.momentum)}">${r.momentum == null ? "–" : r.momentum.toFixed(2)}</b><small>trend ${r.trend_score == null ? "–" : (r.trend_score >= 0 ? "+" : "") + r.trend_score.toFixed(2)}</small></div></div>`).join("")}</div>
+    <div class="note"><b>IN TOP 10</b> = held (buy / keep) · <b>WAIT</b> = good trend, not top-10 yet · <b>AVOID</b> = don't buy. Momentum = average 3/6/12-month return ÷ volatility. Only instruments with a positive trend, above their 200-day average, liquid and with clean data are eligible.</div>`;
+}
+
+function vWatch() {
+  const w = S.instruments.filter(i => i.kind === "watch");
+  return `<div class="card list">${w.map(i => `<div class="item" onclick="openInst('${esc(i.id)}')">
+      <div class="nm">${esc(i.id)}<small>${esc(i.name)}</small>${i.quality_ok === false ? '<small style="color:var(--orange)">⚠️ unreliable data feed' + (i.follow ? " - follow " + esc(i.follow) + " instead" : "") + "</small>" : ""}</div>
+      <div class="rt">${vbadge(plain(i.action))}<small>${pct0(i.exposure)} · ${esc(i.currency)} ${num(i.price)}</small></div></div>`).join("") || '<div class="note">No watch-only instruments.</div>'}</div>
+    <div class="note">Watch-only instruments get their own daily advice but never enter the Top 10 (different currency, or unreliable data).</div>`;
+}
+
+let BT = null;
+async function vReliable() {
+  if (!BT) BT = await api("/api/backtest");
+  if (BT.empty) return '<div class="card">The backtest runs automatically after the first daily run. Check back in a few minutes.</div>';
+  const t = BT.table, names = ["strategy", "SPY", "60/40 SPY/IEF", "Equal-weight universe"], lab = {strategy: "Top-10 advisor"};
+  const row = (n, s) => `<tr><td>${esc(lab[n] || n)}</td><td class="${cls(s.CAGR)}">${pct(s.CAGR)}</td><td>${s.Sharpe == null ? "–" : s.Sharpe.toFixed(2)}</td><td class="neg">${pct(s.MaxDD)}</td></tr>`;
+  return `<div class="card"><b>Since ${esc(BT.oos_start.slice(0, 4))} (after costs)</b>
+      <table><tr><th></th><th>Per year</th><th>Sharpe</th><th>Worst fall</th></tr>${names.filter(n => t[n]).map(n => row(n, t[n].oos)).join("")}</table>
+      <div class="note">Full period ${esc(BT.period[0])} → ${esc(BT.period[1])}:</div>
+      <table>${names.filter(n => t[n]).map(n => row(n, t[n].full)).join("")}</table></div>
+    <div class="card"><b>Growth of 1 (monthly)</b> <span class="sub">— advisor vs S&amp;P 500 (grey)</span>
+      ${lineChart(BT.curve.map(c => [c[0], c[1]]), {series: [BT.curve.map(c => c[1]), BT.curve.map(c => c[2])]})}</div>
+    <div class="card"><b>By year</b><table><tr><th>Year</th><th>Advisor</th><th>S&amp;P 500</th><th>Invested</th></tr>
+      ${BT.yearly.map(y => `<tr><td>${y.date}</td><td class="${cls(y.strategy)}">${pct(y.strategy)}</td><td class="${cls(y.SPY)}">${pct(y.SPY)}</td><td>${pct0(y.invested)}</td></tr>`).join("")}</table></div>
+    <div class="note"><b>Honest reading:</b> the Top-10 rotation earns less than simply holding the S&amp;P 500 in strong US bull markets, but loses far less in crashes (2008, 2022). The instrument list was chosen today, which flatters any backtest a little (survivorship). Past results do not guarantee future returns.</div>`;
+}
+
+async function vSettings() {
+  const [u, st] = await Promise.all([api("/api/universe"), api("/api/status")]);
+  return `<div class="card"><b>Run now</b><div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px;flex-wrap:wrap">
+      <button onclick="runJob('daily')">Daily run</button><button onclick="runJob('check')">Price check</button><button onclick="runJob('backtest')">Backtest</button><button onclick="api('/api/news/refresh', {method: 'POST'}).then(() => toast('news refresh started'))">Refresh news</button></div>
+      <div class="note">${st.running ? "⏳ Running: " + esc(st.running) : "Idle"} · next: ${st.next.map(n => esc(n.job) + " " + esc(String(n.at).slice(0, 16))).join(" · ")}</div>
+      <div class="log">${st.log.map(esc).join("\n") || "No log yet."}</div></div>
+    <div class="card"><b>Add an instrument</b>
+      <form id="addform" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <input name="symbol" placeholder="Yahoo ticker e.g. ARKK, 2222.SR, ^N225" required style="grid-column:1/-1">
+        <input name="name" placeholder="Name (optional)"><input name="category" placeholder="Category e.g. US sector">
+        <select name="kind"><option value="rank">Can enter Top 10</option><option value="watch">Watch only</option></select>
+        <button class="primary">Add</button></form><div class="note" id="addmsg">Any symbol Yahoo Finance knows. It joins at the next daily run.</div></div>
+    <h2>Instruments (${u.length})</h2><div class="card list">${u.map(i => `<div class="item" style="cursor:default"><div class="nm">${esc(i.id)}<small>${esc(i.name)} · ${esc(i.category)} · ${i.kind === "rank" ? "Top-10 eligible" : "watch"}</small></div>
+      <div class="rt">${i.id === "SPY" ? "" : `<button onclick="delInst('${esc(i.id)}')">Remove</button>`}</div></div>`).join("")}</div>`;
+}
+
+// ---------------------------------------------------------------- detail sheet
+async function openInst(id) {
+  const it = S.instruments.find(i => i.id === id) || {}, rk = S.ranking.find(r => r.id === id);
+  $("#sheetbody").innerHTML = `<div class="row"><h2 style="margin:0">${esc(id)}</h2><button onclick="closeSheet()">✕</button></div><div class="note">${esc(it.name || "")}</div><div id="chart"><div class="note">Loading chart…</div></div>`;
+  $("#sheet").classList.add("on");
+  try {
+    const d = await api("/api/instrument/" + encodeURIComponent(id));
+    const comps = Object.entries(it.components || {}).map(([n, v]) => `<span>${esc(LABEL[n] || n)}</span>
+      <div class="sbar">${v >= 0 ? `<i style="left:50%;width:${v * 50}%;background:var(--green)"></i>` : `<i style="left:${50 + v * 50}%;width:${-v * 50}%;background:var(--red)"></i>`}</div><b class="${cls(v)}">${v.toFixed(2)}</b>`).join("");
+    $("#chart").innerHTML = lineChart(d.prices) + `
+      ${(() => { const m = S.model_actions && S.model_actions.items.find(x => x.id === id), rv = rankVerdict(rk);
+        const mine = S.actions && S.actions.items.find(x => x.id === id && x.action !== "NEXT");
+        const v = m ? [m.action, m.why] : rv ? rv : [plain(it.action), "Own trend signal (watch-only instrument)"];
+        return `<div class="row" style="margin-top:10px"><span><b>Advisor's advice</b></span>${vbadge(v[0])}</div><div class="note">${esc(v[1])}</div>` +
+          (mine ? `<div class="row" style="margin-top:8px"><span><b>For your money</b></span>${vbadge(mine.action)}</div><div class="note">${esc(mine.why)}</div>` : ""); })()}
+      <div class="note">Trend signal on its own: ${esc(plain(it.action))}${it.exposure != null ? " (" + pct0(it.exposure) + ")" : ""}</div>
+      ${(() => { const p = S.news && S.news.by_id && S.news.by_id[id];
+        return p ? `<h2 style="margin-top:14px">News · last 48h ${MOOD[p.mood]}</h2><div class="note">${p.n} headlines · ${p.neg_24h} negative of ${p.n_24h} in the last 24h. For information only.</div>${newsList(p.headlines)}` : ""; })()}
+      ${rk ? `<div class="note">Rank #${rk.rank} · momentum ${rk.momentum == null ? "–" : rk.momentum.toFixed(2)} · ${rk.selected ? "<b>in the Top 10</b>" : esc(rk.why_not || "")}</div>` : ""}
+      <div class="kv"><div><span>Price</span><b>${num(it.price)}</b></div><div><span>vs 200-day</span><b class="${cls(it.vs_200d)}">${pct(it.vs_200d)}</b></div>
+        <div><span>1 month</span><b class="${cls(it.ret_1m)}">${pct(it.ret_1m)}</b></div></div>
+      <div class="comp">${comps}</div>
+      ${it.quality_ok === false ? `<div class="banner">⚠️ ${(it.quality_flags || []).map(esc).join("; ")}</div>` : ""}
+      <div class="note">Trust: ${esc((it.status || "").split(" - ")[0])} · day ${it.days || 0}/60 · safety stop ${it.safety_stop ? num(it.safety_stop) : "–"}</div>
+      <h2>Recent calls</h2><div class="note">${(d.journal || []).slice(-8).reverse().map(j => `${esc(j.date)}: ${esc(j.action)} (${pct0(j.position)})`).join("<br>") || "None yet."}</div>`;
+  } catch (e) { $("#chart").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+}
+function closeSheet() { $("#sheet").classList.remove("on"); }
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+
+// ---------------------------------------------------------------- actions
+async function runJob(k) { try { const r = await api("/api/run/" + k, {method: "POST"}); toast(r.started ? k + " started" : "a job is already running"); setTimeout(render, 1500); } catch (e) { toast(e.message); } }
+async function delInst(id) { if (!document.getElementById("confirm-" + id)) { toast("Tap Remove again to confirm " + id); const b = document.createElement("i"); b.id = "confirm-" + id; b.hidden = true; document.body.appendChild(b); setTimeout(() => b.remove(), 4000); return; }
+  await api("/api/universe/" + encodeURIComponent(id), {method: "DELETE"}); render(); }
+function setCat(c) { CAT = c; render(); }
+function toast(m) { $("#updated").textContent = m; }
+
+document.addEventListener("submit", async e => {
+  if (e.target.id === "pinform") { e.preventDefault();
+    try { await api("/api/login", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: $("#pin").value})}); $("#login").classList.add("hidden"); load(); }
+    catch (err) { $("#pinerr").textContent = err.message === "pin" ? "Wrong PIN" : err.message; } }
+  if (e.target.id === "tradeform") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    d.id = d.inst; delete d.inst; d.units = +d.units; d.price = +d.price; d.fee = +(d.fee || 0);
+    try { await api("/api/trades", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d)});
+      closeSheet(); TAB = "mine"; history.replaceState(null, "", "#mine"); await load(); }
+    catch (err) { $("#trademsg").textContent = "❌ " + err.message; } }
+  if (e.target.id === "cashform") { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.amount = +d.amount;
+    try { await api("/api/cash", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d)});
+      closeSheet(); TAB = "portfolio"; history.replaceState(null, "", "#portfolio"); await load(); }
+    catch (err) { $("#cashmsg").textContent = "❌ " + err.message; } }
+  if (e.target.id === "addform") { e.preventDefault(); const f = new FormData(e.target); $("#addmsg").textContent = "Checking ticker…";
+    try { const r = await api("/api/universe", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.fromEntries(f))});
+      $("#addmsg").textContent = "Added (" + r.rows + " days of data). It joins at the next daily run."; setTimeout(render, 1200); }
+    catch (err) { $("#addmsg").textContent = "❌ " + err.message; } }
+});
+
+// ---------------------------------------------------------------- render loop
+async function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
+  if (!S || S.empty) { $("#view").innerHTML = `<div class="card">First run in progress (about 2 minutes: downloading ~55 instruments). This page refreshes by itself.</div>`; return; }
+  const v = {portfolio: vPortfolio, mine: vMine, ranking: vRanking, watch: vWatch, reliable: vReliable, settings: vSettings}[TAB] || vPortfolio;
+  try { $("#view").innerHTML = await v(); } catch (e) { if (e.message !== "pin") $("#view").innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+}
+async function load() {
+  try {
+    S = await api("/api/state");
+    $("#updated").textContent = S.empty ? "Waiting for first run…" : `${S.last_bar} close · updated ${ago(S.generated_utc)}${S.job ? " · ⏳ " + S.job + " running" : ""}${(S.errors || []).length ? " · ⚠️ " + S.errors.length + " data errors" : ""}`;
+    render();
+    if (S.empty || S.job) setTimeout(load, 8000);
+  } catch (e) { if (e.message !== "pin") $("#updated").textContent = "Cannot reach the app (" + e.message + ")"; }
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { TAB = b.dataset.tab; history.replaceState(null, "", "#" + TAB); window.scrollTo(0, 0); render(); }));
+// ↻ = recalculate: live prices, safety stops and today's P&L, then reload the page
+$("#refresh").addEventListener("click", async () => {
+  const b = $("#refresh");
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = "…";
+  try {
+    const r = await api("/api/run/check", {method: "POST"});
+    toast(r.started ? "Recalculating with live prices…" : "Advisor is busy - waiting for it to finish…");
+    for (let i = 0; i < 90; i++) {                     // wait up to ~3 minutes (a daily run may be in progress)
+      await new Promise(res => setTimeout(res, 2000));
+      const st = await api("/api/status");
+      if (!st.running) break;
+    }
+    toast("Updated");
+  } catch (e) { toast("❌ " + e.message); }
+  BT = null; await load();
+  b.disabled = false; b.textContent = "↻";
+});
+window.addEventListener("hashchange", () => { const t = location.hash.replace("#", ""); if (t && t !== TAB) { TAB = t; render(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>
