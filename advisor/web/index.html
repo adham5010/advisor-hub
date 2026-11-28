@@ -93,6 +93,7 @@
 <nav id="nav">
   <button data-tab="portfolio" class="on"><b>◎</b>Advice</button>
   <button data-tab="mine"><b>💼</b>My shares</button>
+  <button data-tab="stocks"><b>📈</b>Stocks</button>
   <button data-tab="ranking"><b>≡</b>Ranking</button>
   <button data-tab="watch"><b>◷</b>Watch</button>
   <button data-tab="reliable"><b>✓</b>Proof</button>
@@ -296,6 +297,30 @@ function vRanking() {
     <div class="note"><b>IN TOP 10</b> = held (buy / keep) · <b>WAIT</b> = good trend, not top-10 yet · <b>AVOID</b> = don't buy. Momentum = average 3/6/12-month return ÷ volatility. Only instruments with a positive trend, above their 200-day average, liquid and with clean data are eligible.</div>`;
 }
 
+let ST = null;
+async function vStocks() {
+  ST = await api("/api/stocks");
+  if (ST.empty) return '<div class="card">The first stocks run is in progress (about 3 minutes for ~100 companies). Check back soon, or tap <b>Stocks run</b> in Settings.</div>';
+  const p = x => x == null ? "–" : (x >= 0 ? "+" : "") + (x * 100).toFixed(0) + "%";
+  const newOnes = ST.top.filter(x => x.new), b = ST.backtest;
+  const fresh = (newOnes.length || ST.dropped.length)
+    ? `${newOnes.length ? "<div>🟢 New: <b>" + newOnes.map(x => esc(x.id)).join(", ") + "</b></div>" : ""}${ST.dropped.map(d => `<div>🔴 Left: <b>${esc(d.id)}</b> <span class="why">${esc(d.why)}</span></div>`).join("")}`
+    : "No changes since the previous close.";
+  const bt = b ? `<div class="card"><b>Would it have worked?</b> <span class="sub">${esc(b.start.slice(0, 4))}–${esc(b.end.slice(0, 4))}, monthly, after costs</span>
+      <table><tr><th></th><th>Per year</th><th>Sharpe</th><th>Worst fall</th></tr>
+      ${[["Top-15 stocks", b.top15], ["All ~100 stocks, equal", b.all_equal], ["S&P 500 (SPY)", b.spy]].filter(r => r[1]).map(([n, s]) =>
+        `<tr><td>${n}</td><td class="${cls(s.cagr)}">${pct(s.cagr)}</td><td>${s.sharpe == null ? "–" : s.sharpe.toFixed(2)}</td><td class="neg">${pct(s.maxdd)}</td></tr>`).join("")}</table>
+      <div class="note"><b>Honest reading:</b> the list is today's ~100 biggest US companies, so the past looks better than it really was (the losers that shrank out of the list are missing). Compare the Top-15 with "All ~100 stocks": that gap is what the ranking itself adds. About ${Math.round(b.trades_per_year)} buys+sells a year.</div></div>` : "";
+  return `<div class="banner">Separate from your ETF advisor and the 500 AED plan. Single stocks swing much harder than ETFs - this is a watch list, paper only.</div>
+    <div class="card"><b>What changed</b> <span class="sub">${esc(ST.as_of)} close</span><div style="margin-top:6px">${fresh}</div></div>
+    <div class="card list">${ST.top.map((x, n) => `<div class="item">
+      <div class="nm">${n + 1}. ${esc(x.id)} ${x.new ? vbadge("NEW") : ""}<small>${esc(x.name)} · ${esc(x.sector)}</small>
+        <small>1m ${p(x.ret_1m)} · 3m ${p(x.ret_3m)} · 12m ${p(x.ret_12m)} · ${x.off_high > -0.005 ? "at 1-year high" : p(x.off_high) + " from high"}</small></div>
+      <div class="rt"><b>$${num(x.price)}</b><small>score ${x.momentum.toFixed(2)}</small><small>sell below $${num(x.stop)}</small></div></div>`).join("")}</div>
+    <div class="note">Ranked every US trading day from ~100 of the largest US companies. Score = average 3/6/12-month return ÷ volatility. Only stocks above their 200-day average, with positive momentum and very high trading volume qualify; at most 4 per sector. A stock already in the list stays while it ranks inside the top 25, so the list doesn't churn. "Sell below" = its 200-day average: a close under it removes it from the list.</div>
+    ${bt}`;
+}
+
 function vWatch() {
   const w = S.instruments.filter(i => i.kind === "watch");
   return `<div class="card list">${w.map(i => `<div class="item" onclick="openInst('${esc(i.id)}')">
@@ -324,7 +349,7 @@ async function vReliable() {
 async function vSettings() {
   const [u, st] = await Promise.all([api("/api/universe"), api("/api/status")]);
   return `<div class="card"><b>Run now</b><div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px;flex-wrap:wrap">
-      <button onclick="runJob('daily')">Daily run</button><button onclick="runJob('check')">Price check</button><button onclick="runJob('backtest')">Backtest</button><button onclick="api('/api/news/refresh', {method: 'POST'}).then(() => toast('news refresh started'))">Refresh news</button></div>
+      <button onclick="runJob('daily')">Daily run</button><button onclick="runJob('check')">Price check</button><button onclick="runJob('backtest')">Backtest</button><button onclick="runJob('stocks')">Stocks run</button><button onclick="api('/api/news/refresh', {method: 'POST'}).then(() => toast('news refresh started'))">Refresh news</button></div>
       <div class="note">${st.running ? "⏳ Running: " + esc(st.running) : "Idle"} · next: ${st.next.map(n => esc(n.job) + " " + esc(String(n.at).slice(0, 16))).join(" · ")}</div>
       <div class="log">${st.log.map(esc).join("\n") || "No log yet."}</div></div>
     <div class="card"><b>Add an instrument</b>
@@ -397,7 +422,7 @@ document.addEventListener("submit", async e => {
 async function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
   if (!S || S.empty) { $("#view").innerHTML = `<div class="card">First run in progress (about 2 minutes: downloading ~55 instruments). This page refreshes by itself.</div>`; return; }
-  const v = {portfolio: vPortfolio, mine: vMine, ranking: vRanking, watch: vWatch, reliable: vReliable, settings: vSettings}[TAB] || vPortfolio;
+  const v = {portfolio: vPortfolio, mine: vMine, stocks: vStocks, ranking: vRanking, watch: vWatch, reliable: vReliable, settings: vSettings}[TAB] || vPortfolio;
   try { $("#view").innerHTML = await v(); } catch (e) { if (e.message !== "pin") $("#view").innerHTML = `<div class="card">${esc(e.message)}</div>`; }
 }
 async function load() {

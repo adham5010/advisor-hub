@@ -16,6 +16,8 @@ if not exist .git (
 %GIT% config user.email >nul 2>nul || %GIT% config user.email "adham5010@users.noreply.github.com"
 %GIT% add -A >> %LOG% 2>&1
 %GIT% status --short >> %LOG% 2>&1
-%GIT% commit -m "Advisor app: Top-7 ETF advisor, monthly plan, news, Telegram, NVDA watch" >> %LOG% 2>&1
+set MSG=Update advisor
+if exist data\commit_msg.txt set /p MSG=<data\commit_msg.txt
+%GIT% commit -m "%MSG%" >> %LOG% 2>&1
 %GIT% push -u origin main >> %LOG% 2>&1
 echo EXIT %errorlevel% >> %LOG%

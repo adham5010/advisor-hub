@@ -53,6 +53,12 @@ def run_news_job() -> None:
     threading.Thread(target=work, daemon=True).start()
 
 
+def _run_stocks():
+    from . import notify, stocks
+    cfg = engine.load_cfg()
+    return stocks.run(log=log, notify_fn=lambda m: notify.send(m, cfg))
+
+
 def run_job(kind: str) -> bool:
     """Run a job in a background thread. Returns False if one is already running."""
     if JOB["running"]:
@@ -63,7 +69,8 @@ def run_job(kind: str) -> bool:
         try:
             log(f"job {kind} started")
             {"daily": lambda: engine.run_daily(log=log), "check": lambda: engine.run_check(log=log),
-             "backtest": lambda: engine.run_backtest(offline=True, log=log)}[kind]()
+             "backtest": lambda: engine.run_backtest(offline=True, log=log),
+             "stocks": lambda: _run_stocks()}[kind]()
             JOB["last"][kind] = {"ok": True, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         except Exception as e:
             log(f"job {kind} FAILED: {e}")
@@ -184,9 +191,15 @@ def news_refresh():
     return {"started": True}
 
 
+@app.get("/api/stocks")
+def stocks_state():
+    from . import stocks
+    return stocks.load()
+
+
 @app.post("/api/run/{kind}")
 def run(kind: str):
-    if kind not in ("daily", "check", "backtest"):
+    if kind not in ("daily", "check", "backtest", "stocks"):
         raise HTTPException(400, "unknown job")
     return {"started": run_job(kind), "running": JOB["running"]}
 
@@ -421,6 +434,13 @@ def start_scheduler() -> None:
     SCHED.add_job(lambda: run_job("check"), "cron", day_of_week=sc.get("check_days", "mon-sun"),
                   hour="*", minute=int(sc.get("check_every_hour_at_minute", 5)), timezone=tz,
                   id="check", misfire_grace_time=1800, coalesce=True)
+    def stocks_job():                                     # after the ETF daily run; waits if it is still busy
+        for _ in range(60):
+            if run_job("stocks"):
+                return
+            time.sleep(30)
+    SCHED.add_job(stocks_job, "cron", day_of_week="tue-sat", hour=6, minute=40, timezone=tz, id="stocks",
+                  misfire_grace_time=6 * 3600, coalesce=True)
     SCHED.add_job(run_news_job, "cron", hour="*/2", minute=20, timezone=tz, id="news",
                   misfire_grace_time=3600, coalesce=True)
     plan = cfg.get("plan") or {}
@@ -443,6 +463,10 @@ def start_scheduler() -> None:
     if stale:
         log("no recent run found - running the daily job now")
         run_job("daily")
+    from . import stocks as _stocks
+    st_old = _stocks.load()
+    if st_old.get("empty") or (pd.Timestamp.now("UTC") - pd.Timestamp(st_old["generated_utc"])).total_seconds() > 26 * 3600:
+        threading.Thread(target=stocks_job, daemon=True).start()
     if not (engine.DATA / "backtest.json").exists():
         def later():
             while JOB["running"]:
