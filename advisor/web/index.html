@@ -61,7 +61,7 @@
   .chip.on { background:var(--text); color:var(--bg); border-color:var(--text); }
   nav { position:fixed; left:0; right:0; bottom:0; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
         border-top:1px solid var(--line); display:flex; justify-content:center; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); z-index:5; }
-  nav button { flex:1; max-width:130px; background:none; border:0; color:var(--muted); font-size:11.5px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button { flex:1; min-width:0; max-width:130px; background:none; border:0; color:var(--muted); font-size:10.5px; white-space:nowrap; overflow:hidden; padding:6px 1px; display:flex; flex-direction:column; align-items:center; gap:2px; }
   nav button b { font-size:19px; font-weight:400; } nav button.on { color:var(--text); }
   table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); } th:first-child, td:first-child { text-align:left; }
   th { color:var(--muted); font-weight:500; font-size:12px; }
@@ -94,6 +94,7 @@
   <button data-tab="portfolio" class="on"><b>◎</b>Advice</button>
   <button data-tab="mine"><b>💼</b>My shares</button>
   <button data-tab="stocks"><b>📈</b>Stocks</button>
+  <button data-tab="bot"><b>🤖</b>Bot</button>
   <button data-tab="ranking"><b>≡</b>Ranking</button>
   <button data-tab="watch"><b>◷</b>Watch</button>
   <button data-tab="reliable"><b>✓</b>Proof</button>
@@ -321,6 +322,35 @@ async function vStocks() {
     ${bt}`;
 }
 
+async function vBot() {
+  const B = await api("/api/bot"), M = B.money, F = B.feasibility || {};
+  const P = x => x == null ? "–" : (x * 100 < 0.1 && x > 0 ? "<0.1" : (x * 100).toFixed(x < 0.1 ? 1 : 0)) + "%";
+  const usd = x => "$" + Number(x).toFixed(2);
+  const stageRow = s => `<div class="item" style="cursor:default"><div class="nm">${s.n === B.stage ? "▶ " : s.n < B.stage ? "✓ " : ""}Stage ${s.n}: ${esc(s.name)}
+      <small>${esc(s.time)} · ${esc(s.who)}</small><div class="why">Pass: ${esc(s.pass)}</div></div>
+      <div class="rt">${s.n === B.stage ? vbadge("NOW") : s.n < B.stage ? vbadge("DONE") : ""}</div></div>`;
+  const feas = F.rows ? `<table><tr><th></th><th>Typical move</th><th>Beats fees (${P(F.round_trip)})</th><th>Clears filter (${P(F.need_plain)})</th><th>With 2× margin (${P(F.need)})</th></tr>
+      ${F.rows.filter(r => !r.error).map(r => `<tr><td>${esc(r.symbol.replace("-USD", ""))} ${esc(r.candle)}</td><td>${P(r.median_move)}</td><td>${P(r.share_cost)}</td><td>${P(r.share_plain)}</td><td class="${r.share_need > 0.01 ? "" : "neg"}">${P(r.share_need)}</td></tr>`).join("")}</table>
+      <div class="note">Share of real candles (Yahoo, last 60 days for 5-minute, 2 years for 1-hour and 1-day) whose move was big enough. This is the <b>best case</b>: it counts every big move, even ones no signal could have seen coming. Updated every 12 hours.</div>`
+    : `<div class="note">Cost check unavailable: ${esc(F.error || "no data yet")}</div>`;
+  return `<div class="banner">Plan only. This section never trades and is not connected to eToro. Mode: <b>${esc(B.mode.toUpperCase())}</b> - Real needs your explicit instruction after Stage 2 passes.</div>
+    <div class="card"><b>Stage 0 - your checklist</b>${B.checklist.map(c => `<label class="row" style="justify-content:flex-start;gap:10px;margin-top:10px;cursor:pointer">
+        <input type="checkbox" style="width:auto" ${c.done ? "checked" : ""} onchange="botCheck('${esc(c.key)}', this.checked)"><span>${esc(c.text)}${c.done && c.at ? ` <span class="sub">(${esc(c.at.slice(0, 10))})</span>` : ""}</span></label>`).join("")}</div>
+    <div class="card"><b>Can it beat eToro's fees?</b> <span class="sub">crypto: 1% in + 1% out</span>${feas}</div>
+    <div class="card"><b>Your 500 AED in this plan</b><div class="kv">
+      <div><span>Capital</span><b>${usd(M.capital_usd)}</b></div><div><span>Max risk / trade</span><b>${usd(M.risk_per_trade_usd)}</b></div>
+      <div><span>Daily stop</span><b>${usd(M.daily_loss_usd)}</b></div><div><span>Full stop (-10%)</span><b>${usd(M.max_dd_usd)}</b></div>
+      <div><span>Min trade</span><b>${usd(M.min_trade_usd)}</b></div><div><span>$1 stock fee on it</span><b class="neg">${P(M.stock_fee_pct_on_min)}</b></div></div>
+      <div class="note">Separate from the 500 AED monthly ETF plan - don't use the same money for both.</div></div>
+    <div class="card list"><b>Stages</b>${B.stages.map(stageRow).join("")}<div class="note">No stage is skipped without meeting its pass criteria. Failing Stage 1 after fees is a good outcome - it saves the money.</div></div>
+    <div class="card"><b>Hard risk rules</b> <span class="sub">enforced in risk.py, strategy code can't bypass them</span>
+      <table>${B.rules.map(r => `<tr><td>${esc(r[0])}</td><td style="text-align:left">${esc(r[1])}</td></tr>`).join("")}</table></div>`;
+}
+async function botCheck(key, done) {
+  try { await api("/api/bot/check", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, done})}); render(); }
+  catch (e) { toast("❌ " + e.message); }
+}
+
 function vWatch() {
   const w = S.instruments.filter(i => i.kind === "watch");
   return `<div class="card list">${w.map(i => `<div class="item" onclick="openInst('${esc(i.id)}')">
@@ -422,7 +452,7 @@ document.addEventListener("submit", async e => {
 async function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
   if (!S || S.empty) { $("#view").innerHTML = `<div class="card">First run in progress (about 2 minutes: downloading ~55 instruments). This page refreshes by itself.</div>`; return; }
-  const v = {portfolio: vPortfolio, mine: vMine, stocks: vStocks, ranking: vRanking, watch: vWatch, reliable: vReliable, settings: vSettings}[TAB] || vPortfolio;
+  const v = {portfolio: vPortfolio, mine: vMine, stocks: vStocks, bot: vBot, ranking: vRanking, watch: vWatch, reliable: vReliable, settings: vSettings}[TAB] || vPortfolio;
   try { $("#view").innerHTML = await v(); } catch (e) { if (e.message !== "pin") $("#view").innerHTML = `<div class="card">${esc(e.message)}</div>`; }
 }
 async function load() {

@@ -191,6 +191,27 @@ def news_refresh():
     return {"started": True}
 
 
+class BotCheck(BaseModel):
+    key: str
+    done: bool
+
+
+@app.get("/api/bot")
+def bot_state():
+    from . import bot
+    return bot.summary(engine.load_cfg())
+
+
+@app.post("/api/bot/check")
+def bot_check(body: BotCheck):
+    from . import bot
+    try:
+        bot.set_check(body.key, body.done)
+    except KeyError:
+        raise HTTPException(400, "unknown checklist item")
+    return {"ok": True}
+
+
 @app.get("/api/stocks")
 def stocks_state():
     from . import stocks
